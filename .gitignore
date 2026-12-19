@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+deploy/*.env
+!deploy/muralla.env.example
+data/
+demo-data/
+app/data/
+secrets/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.key
+ingest.token
+.DS_Store

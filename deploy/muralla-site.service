@@ -1,0 +1,21 @@
+# /etc/systemd/system/muralla-site.service, only on the server of the public website
+[Unit]
+Description=Muralla website
+After=network.target
+
+[Service]
+DynamicUser=yes
+Environment=PORT=3000 TRUST_PROXY=1
+# To store contacts from the form (needs a reviewed privacy notice):
+#Environment=LEADS_FILE=/var/lib/muralla-site/contactos.jsonl LEADS_DAYS=180
+StateDirectory=muralla-site
+ExecStart=/usr/bin/node /srv/muralla/site/serve.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

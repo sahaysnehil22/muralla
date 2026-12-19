@@ -1,0 +1,97 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-19T08:44:46.607Z",
+    "component": {
+      "type": "application",
+      "name": "muralla",
+      "version": "2.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "platform",
+      "name": "Node.js",
+      "version": ">=22.13 <23",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "description": "Includes SQLite (public domain) and OpenSSL (Apache-2.0). Installed by the operator, not shipped."
+    },
+    {
+      "type": "file",
+      "name": "Host Grotesk",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ce9c9db8a488852eb7e4a52f51fd8ce0c93ef61a8d3bfa054b509ec92958dcfe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "path",
+          "value": "site/src/fonts/host-grotesk.woff2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Geist Mono",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc"
+        }
+      ],
+      "properties": [
+        {
+          "name": "path",
+          "value": "site/src/fonts/geist-mono.woff2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Host Grotesk (console)",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ce9c9db8a488852eb7e4a52f51fd8ce0c93ef61a8d3bfa054b509ec92958dcfe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "path",
+          "value": "app/public/host.woff2"
+        }
+      ]
+    }
+  ]
+}

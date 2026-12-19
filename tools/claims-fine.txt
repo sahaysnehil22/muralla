@@ -1,0 +1,10 @@
+# True sentences that use a risky word. One per line. Read twice before adding.
+¿Bloquea los ataques?
+Does it block attacks?
+ningún software garantiza que no habrá incidentes
+no software guarantees there will be no incidents
+Una clave compartida impide saber quién hizo cada operación.
+On 19 November, Buda blocked a strange login
+El 19 de noviembre, Buda bloqueó un ingreso
+No es asesoría legal y no garantiza cumplimiento.
+stop: ['Desactivar', 'Turn off']

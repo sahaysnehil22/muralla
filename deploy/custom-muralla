@@ -1,0 +1,5 @@
+#!/bin/sh
+# Wazuh integration. Copy to /var/ossec/integrations/custom-muralla (owner root:wazuh, mode 750).
+# Wazuh calls it with: alert file, api_key (the source token), hook_url (https://CONSOLE/api/ingest).
+# The token goes through standard input so it does not show in the list of processes of curl.
+printf 'Authorization: Bearer %s\n' "$2" | curl -fsS -m 10 --retry 3 --retry-connrefused -o /dev/null -H @- -H 'content-type: application/json' --data-binary @"$1" "$3"

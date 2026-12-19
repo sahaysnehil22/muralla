@@ -1,0 +1,19 @@
+# Caddy 2. Change the two names, then: caddy validate --config Caddyfile
+# Never run by us yet: see docs/PRODUCTION_GATES.md.
+
+# 1. The public website, on YOUR server. Caddy passes everything to site/serve.mjs, which sets the security headers.
+www.example.pe {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:3000
+}
+
+# 2. The console, on the CLIENT's server, reachable only from its own network or VPN.
+muralla.entity.pe {
+	@outside not remote_ip private_ranges
+	abort @outside
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+}

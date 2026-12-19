@@ -1,0 +1,7 @@
+@font-face{font-family:'Host Grotesk';src:url(/host.woff2) format("woff2");font-weight:300 800}
+body{margin:0;background:#fff;color:#0b0d17;font:16px/1.5 'Host Grotesk',system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:40px 24px 60px}
+h1{font-size:38px;line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:0 0 8px}h2{font-size:20px;letter-spacing:-.015em;font-weight:600;margin:34px 0 10px}.lead{font-size:18px;color:#4a5064;margin:0 0 22px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 24px;margin:0;border-top:2px solid #0b0d17;padding-top:16px}dt{color:#4a5064;font-size:15px}dd{margin:0;font-weight:560}
+.t{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 12px}th{text-align:left;font-weight:560;border-bottom:1px solid #0b0d17}th,td{padding:8px 14px 8px 0;vertical-align:top}td{border-bottom:1px solid #dfe1e9}
+.mark{background:#ffe3da;color:#5c1a08;font-weight:600;padding:10px 14px;margin:0 0 16px}.draft{border:1px solid #b9bfd0;padding:4px 22px 14px;margin:30px 0}.draft li{margin:0 0 8px}footer{margin-top:40px;border-top:1px solid #dfe1e9;color:#4a5064;font-size:14px}
+@page{margin:16mm}@media print{main{padding:0;max-width:none}body{font-size:11pt}h1{font-size:24pt}h2{break-after:avoid}tr,dl,li{break-inside:avoid}.t{overflow:visible}.mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

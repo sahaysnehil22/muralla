@@ -1,0 +1,19 @@
+# docker compose --env-file /etc/muralla/muralla.env -f deploy/compose.yml up -d
+# Written with care and read twice, but never started by us: see docs/PRODUCTION_GATES.md.
+services:
+  muralla:
+    build: ../app
+    image: muralla:2.0.0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    env_file: [/etc/muralla/muralla.env]
+    # These four win over the settings file, which is written for systemd.
+    environment: { HOST: 0.0.0.0, DATA_DIR: /data, SECRETS_DIR: /secrets, AUDIT_DIR: /audit, BACKUP_DIR: /backups }
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["data:/data", "secrets:/secrets", "audit:/audit", "/srv/muralla-backups:/backups"]
+    mem_limit: 1g
+    pids_limit: 200
+volumes: { data: {}, secrets: {}, audit: {} }
