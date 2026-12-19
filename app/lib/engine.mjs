@@ -45,7 +45,8 @@ export function openEngine({ store, cfg, secrets, audit, policy, alerts, now, lo
         audit.add('motor', 'incident_worse', `#${id} ${news.map((h) => h.rule).join(' ')}`);
       } else if (open && e.type === 'export') q('UPDATE incidents SET n=max(n,?) WHERE id=?').run(total(top, e), id);
       E.link(id, e, Math.max(30 * MIN, ...hits.map((h) => h.why.window || 0)));
-      if (!open) alerts.fire('opened', id); else if (news.length) alerts.fire('worse', id, { tag: news.map((h) => h.rule).join('+') });
+      const extra = E.blocks?.propose(hits, e, id) || undefined;
+      if (!open) alerts.fire('opened', id, { extra }); else if (news.length) alerts.fire('worse', id, { extra, tag: news.map((h) => h.rule).join('+') });
       const i = q('SELECT * FROM incidents WHERE id=?').get(id);
       if (!i.contained && i.actor && hits.some((h) => RULES[h.rule].auto)) {
         if (d) { if (hits.some((h) => h.rule === 'export')) later(() => E.contain(id, 'motor'), cfg.drillStep * 2); }

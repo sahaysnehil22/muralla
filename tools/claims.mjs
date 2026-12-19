@@ -18,8 +18,11 @@ export function badClaims(text) {
 }
 /* In program code "stop" and "blocks" are ordinary names, so only the phrases that could be promises are looked for. */
 const inCode = (s) => s.replace(/\bblocks="[^"]*"/g, '').replace(/\b(?:stop(?:s|ped)?|block(?:s|ed|ing)|prevent(?:s|ed)?)\b(?! (?:the |an |all |every )?(?:attack|threat|intru|hack|ransom|breach))/gi, 'x');
+/* Since 2.1 the console has a function called "Bloqueos", so the console and the guides for operators must be able to name it.
+   What stays forbidden there is the promise: "Muralla blocks…" or "blocks attacks, intruders, ransomware". The website is never relaxed. */
+const named = (s) => s.replace(/(Muralla\s+)?\b(bloque\w*|block(?:s|ed|ing)?)\b(?!\s+(?:\S+\s+){0,2}(?:ataque|attack|intrus|hacker|ransom|amenaza|threat|malware|virus|phishing))/giu, (m, muralla) => (muralla ? m : 'x'));
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL('..', import.meta.url)), skip = new Set(['node_modules', 'dist', 'claims-fine.txt', 'SOURCES.md', 'CHANGELOG.md', 'claims.mjs', 'fonts', '.git', 'licenses', 'tests', 'demo-data', 'BORRADORES']); let bad = 0, files = 0;
-  const walk = (d) => { for (const n of readdirSync(d)) { if (skip.has(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (['.mjs', '.js', '.html', '.json', '.md', '.txt', '.css', '.sh', ''].includes(extname(n))) { files++; const t = readFileSync(p, 'utf8'), code = /\.(mjs|js|css|html|md|sh)$/.test(n) && n !== 'text.js'; for (const c of badClaims(code ? inCode(t) : t)) { bad++; console.log(`${relative(root, p)}: ${c}`); } } } };
+  const root = fileURLToPath(new URL('..', import.meta.url)), skip = new Set(['node_modules', 'dist', 'claims-fine.txt', 'SOURCES.md', 'CHANGELOG.md', 'SHA256SUMS', 'claims.mjs', 'fonts', '.git', 'licenses', 'tests', 'demo-data', 'BORRADORES']); let bad = 0, files = 0;
+  const walk = (d) => { for (const n of readdirSync(d)) { if (skip.has(n)) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (['.mjs', '.js', '.html', '.json', '.md', '.txt', '.css', '.sh', ''].includes(extname(n))) { files++; const t = readFileSync(p, 'utf8'), code = /\.(mjs|js|css|html|md|sh)$/.test(n) && n !== 'text.js'; const text = code ? inCode(t) : t, own = /^(app|docs\/runbooks|docs\/plantillas)\//.test(relative(root, p).replaceAll('\\', '/')); for (const c of badClaims(own ? named(text) : text)) { bad++; console.log(`${relative(root, p)}: ${c}`); } } } };
   walk(root); console.log(`${files} files read, ${bad} claims to fix`); process.exit(bad ? 1 : 0);
 }

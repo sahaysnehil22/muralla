@@ -47,4 +47,6 @@ Types: `login_failed`, `login_ok`, `export`, `file_changed`, `file_renamed`, `fi
 | What | When | Content |
 |---|---|---|
 | Alert webhook | On each alert | JSON signed with HMAC: headers `x-muralla-time` and `x-muralla-signature` |
+| CrowdSec (`CROWDSEC_*`) | When a person approves a block, removes one, or tests the connection | Address, duration, incident number. Sent as a manual decision, which CrowdSec does not share with its network unless the client turned that on |
+| Wazuh API (`WAZUH_*`) | When a person approves a block or tests the connection | Address, to the listed computers only |
 | Response webhook (`RESPONSE_WEBHOOK`) | When a person presses suspend, or on its own if the client turned that on | `{"id","action":"suspend_account","incident","account","at"}` signed in `x-muralla-signature`. Check the signature and treat a repeated `id` as done |

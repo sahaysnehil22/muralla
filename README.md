@@ -1,10 +1,10 @@
-# Muralla 2.0.0
+# Muralla 2.1.0
 
 A console that joins the records a small institution already produces, recognises an attack in them, alerts a person and keeps the evidence. With its public website in Spanish and English.
 
 **State: ready for a supervised, alert-only pilot. Not production-ready.** What is missing is in [docs/PRODUCTION_GATES.md](docs/PRODUCTION_GATES.md).
 
-Muralla detects and alerts. It does not block traffic, it does not replace the firewall, the antivirus or the backups, and it does not decide what must be reported to an authority. "Muralla" is a working name: search the trademark and the domain before printing it.
+Muralla detects and alerts. Since 2.1 it can also propose blocking an address through CrowdSec or Wazuh: a person approves each block and it ends on its own. There is no automatic blocking. This part has only been tested against stand-ins, not real CrowdSec or Wazuh servers. Muralla never sits in the path of the traffic, it does not replace the firewall, the antivirus or the backups, and it does not decide what must be reported to an authority. "Muralla" is a working name: search the trademark and the domain before printing it.
 
 ## Try it
 
@@ -14,7 +14,7 @@ Install [Node 22](https://nodejs.org) (22.13 or newer, not 23) and run in this f
 npm run demo
 ```
 
-It prints two addresses and a password made up for your computer. The website is at http://127.0.0.1:3000 and the working console at http://127.0.0.1:8080. Press "Simular un ataque" to see it work. Everything in the demo is invented, and it only answers on your own computer.
+It prints two addresses and a password made up for your computer. The website is at http://127.0.0.1:3000 and the working console at http://127.0.0.1:8080. Press "Simular un ataque" to see it work, then open "Bloqueos" to decide on the address it proposes. Everything in the demo is invented, and it only answers on your own computer.
 
 ## What is here
 

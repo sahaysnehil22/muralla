@@ -51,7 +51,7 @@
     wall?.destroy(); const c = h('canvas', { 'aria-hidden': 'true' }); stage = h('div', { class: 'stage' }, c); wall = new Relief(c, onPick ? { onPick, theme: 'night', shield: true, rate: 800, tilt: 1, zoom: 0.97, head: 22 } : { theme: 'night', labels: false, idle: true, shield: true, rate: 260, lift: 1.7, tilt: 1, zoom: 1.3, head: Math.round(innerWidth > 860 ? innerHeight * 0.36 : 60) }); document.fonts?.ready.then(() => wall?.resize()); return stage;
   }
   const svg = (d, box = 24, fill) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${box} ${box}`); s.setAttribute('aria-hidden', 'true'); for (const [x, o] of [].concat(d).map((v) => (Array.isArray(v) ? v : [v, 1]))) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', x); if (fill) { p.setAttribute('fill', 'currentColor'); p.setAttribute('opacity', o); } s.append(p); } if (!fill) s.setAttribute('class', 'ic'); return s; };
-  const ICON = { muro: 'M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20zM9 4v13.500M15 6.500V20', incidentes: 'M12 3.500 21 19.500H3zM12 10v4.500M12 17v.1', grietas: 'M14.500 6.500a4 4 0 0 1 5 5L11 20l-4-1-1-4z', piloto: 'M4 20V10M10 20V4M16 20v-7M21 20H3', evidencia: 'M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6zM8.700 12l2.300 2.300 4.300-4.600', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0' };
+  const ICON = { muro: 'M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20zM9 4v13.500M15 6.500V20', bloqueos: 'M12 3a9 9 0 1 0 .01 0M6 6l12 12', incidentes: 'M12 3.500 21 19.500H3zM12 10v4.500M12 17v.1', grietas: 'M14.500 6.500a4 4 0 0 1 5 5L11 20l-4-1-1-4z', piloto: 'M4 20V10M10 20V4M16 20v-7M21 20H3', evidencia: 'M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6zM8.700 12l2.300 2.300 4.300-4.600', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0' };
   const brand = () => h('span', { class: 'brand' }, svg([['M2 5.500 12 2v10.500L2 14z', 1], ['m14 2 10 3.500V10l-10 3z', 0.62], ['m2 16.500 7-1.200V24l-7-2.500z', 0.62], ['m11 15 13-3v9.500L11 24z', 1]], 26, true), 'Muralla');
   const other = () => h('button', { class: 'plain', id: 'lang', onclick: () => { lang = 1 - lang; keep.set('lang', lang ? 'en' : 'es'); lastHead = ''; document.documentElement.lang = lang ? 'en' : 'es'; S ? draw() : gate(); } }, t('other'));
 
@@ -116,6 +116,14 @@
   };
   const fold = (list) => { const out = []; for (const e of list) { const p = out[out.length - 1]; if (p && p.e.type === e.type && p.e.actor === e.actor && p.e.asset === e.asset && e.type !== 'alert') p.n++; else out.push({ e, n: 1 }); } return out; };
 
+  /* One address and what can be done about it. Used on its own page and inside the incident. */
+  const blockRow = (b, far) => {
+    const ask = b.state === 'proposed' && can() && S.blocks.mode === 'approve', go = (e) => act(e, `/blocks/${b.id}/approve`, { minutes: Number(ui['m' + b.id] || 60), force: !!b.warn }, null), end = b.until && b.state === 'active' ? t('bk_until', { d: hour(b.until).slice(0, 5) }) : '';
+    return h('li', { class: ask ? 'ask' : '' }, h('div', null, h('strong', { class: 'num' }, b.ip), h('p', { class: 'soft' }, t('bw_' + b.rule), far ? [' ', h('a', { href: '#incidente-' + b.incident }, t('bk_inc', { n: b.incident }))] : null, b.drill ? ' ' + t('isdrill') + '.' : ''),
+      b.warn && h('p', { class: 'bad' }, t(b.warn)), b.leak && h('p', { class: 'bad' }, t('bk_leak')), b.targets.map((x) => h('p', { class: ['failed', 'stuck', 'unsure'].includes(x.state) ? 'bad' : 'soft' }, `${t('e_' + x.name)}: ${t('bt_' + x.state)}${x.error ? ' (' + t(x.error) + ')' : ''}`)), b.note && h('p', { class: 'soft' }, b.note)),
+    ask ? h('div', { class: 'acts' }, h('label', { class: 'f mini' }, t('bk_for'), h('select', { id: 'bmin' + b.id, onchange: (e) => { ui['m' + b.id] = e.target.value; } }, [15, 60, 240, 1440].map((m) => h('option', { value: m, selected: m === Number(ui['m' + b.id] || 60) }, t('min' + m))))), h('button', { class: 'go', id: 'ba' + b.id, onclick: go }, t(b.warn ? 'bk_anyway' : 'bk_go')), h('label', { class: 'f mini' }, t('bk_no'), h('select', { id: 'br' + b.id, onchange: (e) => act(null, `/blocks/${b.id}/refuse`, { note: e.target.value }) }, h('option', { value: '' }, t('bk_pick')), ['bn_owner', 'bn_done', 'bn_not'].map((k) => h('option', { value: t(k) }, t(k))))))
+      : h('div', { class: 'state' }, h('span', { class: b.state === 'failed' ? 'bad' : b.state === 'active' ? 'good' : 'soft' }, t('bs_' + b.state) + (end ? '. ' + end : '')), h('span', { class: 'soft num' }, date(b.decided || b.created)), can() && b.state === 'active' && !b.undone && h('button', { class: 'plain', id: 'bl' + b.id, onclick: async (e) => { const v = await act(e, `/blocks/${b.id}/lift`, {}); if (v) tell(t(v.left ? 'bk_left' : 'bk_lifted', { n: v.left })); } }, t('bk_lift'))));
+  };
   const views = {
     muro() {
       const st = status(), cracks = S.assets.filter((a) => a.state === 'weak').length;
@@ -170,6 +178,7 @@
           h('div', { class: 'acts' }, canNow && !i.ack && h('button', { class: 'go', id: 'ack', onclick: (e) => act(e, `/incidents/${i.id}/ack`, {}) }, t('ack')), canNow && !i.drill && h('button', { class: 'go alt', id: 'benign', onclick: () => { no.hidden = false; $('#f-note').focus(); } }, t('benign')), h('a', { class: 'go alt', id: 'rep', href: '/reporte/incidente/' + i.id, target: '_blank', rel: 'noopener' }, t('rep')), S.me.role === 'admin' && h('button', { class: 'plain', id: 'hold', onclick: (e) => act(e, `/incidents/${i.id}/hold`, { on: !i.hold }) }, t(i.hold ? 'holdoff' : 'holdon'))), no),
         clock && h('section', { class: 'rule', id: 'rule', 'data-open': i.opened, 'data-told': told || i.closed || '' }, h('div', null, h('b', { class: 'num' }), h('p')), h('div', { class: 'run', 'aria-hidden': 'true' }, h('i', { id: 'used' }))),
         h('section', { class: 'panel' }, h('h2', null, t('why')), h('ul', { class: 'why' }, N('signals').map((x) => h('li', null, h('strong', null, t('r_' + x.rule, { a: aname(i) })), h('p', null, x.text), x.mitre.length ? h('p', { class: 'soft num' }, 'MITRE ATT&CK ' + x.mitre.map((m) => m.join(' / ')).join(', ')) : null)))),
+        N('blocks').length ? h('section', { class: 'panel' }, h('h2', null, t('bk_listh')), h('ul', { class: 'list blocks' }, N('blocks').map((b) => blockRow(b)))) : null,
         h('div', { class: 'cols' },
           h('section', { class: 'panel' }, h('h2', null, t('happened')), h('ol', { class: 'line' }, line.map(({ e, n }) => h('li', null, h('i', { class: 'dot hot' }), h('span', null, h('strong', null, sentence(e, n)), e.ip ? h('span', { class: 'soft' }, h('br'), e.ip) : null), h('span', { class: 'num soft' }, hour(e.ts)))))),
           h('section', { class: 'panel' }, h('h2', null, t('todo', { n: left.length })), h('div', null, i.tasks.map((k) => h('label', { class: 'task' }, h('input', { type: 'checkbox', id: 'k-' + k.k, checked: !!k.at, disabled: !can() || !!i.closed, onchange: (e) => act(null, `/incidents/${i.id}/task`, { k: k.k, done: e.target.checked }) }), h('span', null, t(k.k)), k.by && h('small', null, k.by)))),
@@ -181,6 +190,19 @@
           h('section', { class: 'panel' }, h('h2', null, t('told_h')), N('alerts').length ? h('ol', { class: 'line' }, N('alerts').map((x) => h('li', null, h('i', { class: 'dot ' + (x.state === 'failed' ? 'hot' : 'cool') }), h('span', null, h('strong', null, x.name || ''), h('br'), h('span', { class: 'soft' }, t('al_' + x.state) + (x.error && x.state !== 'sent' ? ': ' + t(x.error) : ''))), h('span', { class: 'num soft' }, hour(x.sent || x.due))))) : h('p', { class: 'soft' }, t('told_0'))),
           h('section', { class: 'panel' }, h('h2', null, t('trail')), h('ol', { class: 'line' }, D.log.map((r) => h('li', null, h('i', { class: 'dot cool' }), h('span', null, h('strong', null, t('a_' + r.action)), h('br'), h('span', { class: 'soft' }, r.who)), h('span', { class: 'num soft' }, hour(r.ts)))))),
           h('section', { class: 'panel' }, h('h2', null, t('noteh')), N('notes').map((x) => h('p', null, x.text, h('br'), h('span', { class: 'soft' }, `${x.who}, ${date(x.ts)}`))), can() && h('form', { class: 's', onsubmit: async (e) => { e.preventDefault(); const v = $('#f-text').value; e.target.reset(); document.activeElement?.blur(); detail = null; await act(null, `/incidents/${i.id}/note`, { text: v }); } }, h('label', { class: 'f' }, t('noteadd'), h('input', { id: 'f-text', maxlength: '400', required: true })), h('button', { class: 'go alt' }, t('add'))))));
+    },
+    bloqueos() {
+      const B = S.blocks, admin = S.me.role === 'admin', wait = B.list.filter((b) => b.state === 'proposed'), on = B.list.filter((b) => b.state === 'active'), v = { n: wait.length, c: B.stats.candidates, w: B.stats.wrong };
+      const set = (m) => (e) => act(e, '/blocks/mode', { mode: m }, 'saved');
+      return h('div', { class: 'page' },
+        h('div', null, title(t(wait.length ? (wait.length === 1 ? 'bk_wait1' : 'bk_wait') : 'bk_' + B.mode, v)), h('p', null, t('bk_' + B.mode + '2')),
+          h('div', { class: 'acts' }, admin && h('div', { class: 'filters', role: 'group', 'aria-label': t('bk_modeh') }, ['off', 'watch', 'approve'].map((m) => h('button', { class: 'plain', id: 'bm-' + m, 'aria-pressed': String(B.mode === m), onclick: set(m) }, t('bm_' + m)))), can() && (B.mode === 'approve' || on.length > 0) && h('button', { class: 'go stopall', id: 'bstop', onclick: async (e) => { const v = await act(e, '/blocks/stop', {}); if (v) tell(v.left ? t('bk_left', { n: v.left }) : t('bk_stopped')); } }, t('bk_stop')))),
+        h('section', { class: 'panel' }, h('h2', null, t('bk_listh')), B.list.length ? h('ul', { class: 'list blocks' }, B.list.map((b) => blockRow(b, true))) : h('p', { class: 'soft' }, t('bk_none'))),
+        h('div', { class: 'cols' },
+          h('section', { class: 'panel' }, h('h2', null, t('bk_resulth')), h('dl', { class: 'facts' }, [['bk_f1', B.stats.candidates], ['bk_f2', B.stats.wrong], ['bk_f3', B.stats.applied], ['bk_f4', B.stats.leaks]].map(([k, n]) => h('div', null, h('dt', null, t(k)), h('dd', { class: 'num' }, num(n))))), h('p', { class: 'soft' }, t('bk_result2'))),
+          h('section', { class: 'panel' }, h('h2', null, t('bk_realh')), B.real.length ? [h('ul', { class: 'plainlist' }, B.real.map((x) => h('li', null, h('strong', null, t('e_' + x.name)), h('span', { class: 'soft' }, x.undo ? t('e_undo') : t('e_fixed', { m: Math.round(x.fixed / 60) }))))), admin && h('div', { class: 'acts' }, h('button', { class: 'go alt', id: 'bcheck', onclick: async (e) => { const v = await act(e, '/blocks/check', {}); if (v) tell(v.rows.map((r) => `${t('e_' + r.name)}: ${r.ok ? t('e_ok') : t(r.error)}`).join('. ')); } }, t('e_check')))] : h('p', { class: S.demo ? 'soft' : 'bad' }, t(S.demo ? 'e_demo' : 'no_enforcer')))),
+        admin && h('section', { class: 'panel' }, h('h2', null, t('bk_neverh')), h('p', null, t('bk_never2')), B.never.length ? h('ul', { class: 'plainlist' }, B.never.map((x, n) => h('li', null, h('span', null, h('strong', { class: 'num' }, x.v), x.note && h('span', { class: 'soft' }, ' ' + x.note)), h('button', { class: 'plain', id: 'nv' + n, onclick: (e) => act(e, '/blocks/never', { v: x.v, remove: true }) }, t('remove'))))) : null,
+          h('form', { class: 's', id: 'nf', onsubmit: async (e) => { e.preventDefault(); const f = e.target, b = Object.fromEntries(new FormData(f)); document.activeElement?.blur(); try { await call('/blocks/never', b); f.reset(); tell(t('saved')); await pull(); } catch (x) { tell(t(x.message)); } } }, h('label', { class: 'f' }, t('bk_range'), h('input', { name: 'v', id: 'f-v', required: true, maxlength: '49', autocapitalize: 'off', spellcheck: 'false' })), h('label', { class: 'f' }, t('bk_why'), h('input', { name: 'note', id: 'f-nnote', maxlength: '80' })), h('button', { class: 'go alt' }, t('add')))));
     },
     grietas() {
       const open = S.weak.filter((w) => !w.fixed), q = ui.find.toLowerCase();
@@ -238,7 +260,7 @@
       return h('div', { class: 'page' }, title(t('setup')), TABS.length > 1 && h('div', { class: 'filters', role: 'group', 'aria-label': t('setup') }, TABS.map((k) => h('button', { class: 'plain', id: 'tab-' + k, 'aria-pressed': String(ui.tab === k), onclick: () => { ui.tab = k; draw(true); } }, t('t_' + k)))), once, h('div', { class: 'cols' + (['people', 'systems', 'alerts'].includes(ui.tab) ? ' wide' : '') }, T[ui.tab]()));
     },
   };
-  const stamp = (i) => [i.ack, i.severity, i.hold, i.n, i.rule, i.contained, i.how, i.closed, ...i.tasks.map((k) => k.at)].join();
+  const stamp = (i) => [i.ack, i.severity, i.hold, i.n, i.rule, i.contained, i.how, i.closed, ...S.blocks.list.filter((b) => b.incident === i.id).map((b) => b.state + b.leak + b.undone + b.targets.map((x) => x.state)), ...i.tasks.map((k) => k.at)].join();
 
   function tickClock() {
     const r = $('#rule'); if (!r) return;
@@ -257,7 +279,7 @@
   }
 
   /* Draw */
-  const NAV = [['muro', 'wall'], ['incidentes', 'incidents'], ['grietas', 'weak'], ['piloto', 'pilot'], ['evidencia', 'proof'], ['ajustes', 'setup']];
+  const NAV = [['muro', 'wall'], ['incidentes', 'incidents'], ['bloqueos', 'blocking'], ['grietas', 'weak'], ['piloto', 'pilot'], ['evidencia', 'proof'], ['ajustes', 'setup']];
   const route = () => { const x = location.hash.slice(1), m = x.match(/^incidente-(\d+)$/); return m ? ['incidente', Number(m[1])] : [views[x] ? x : 'muro']; };
   let shown = '';
   function draw(force) {

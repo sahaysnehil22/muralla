@@ -51,7 +51,13 @@ CREATE TABLE recovery(user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCA
 CREATE TABLE login_fails(email TEXT NOT NULL, ip TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE INDEX lf ON login_fails(email,ts);
 CREATE TABLE login_ips(user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, ip TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(user,ip));`;
-const STEPS = [V1, V2];
+const V3 = `
+CREATE TABLE blocks(id INTEGER PRIMARY KEY, ip TEXT NOT NULL, incident INTEGER NOT NULL REFERENCES incidents(id), rule TEXT NOT NULL, mode TEXT NOT NULL, state TEXT NOT NULL, minutes INTEGER NOT NULL, created INTEGER NOT NULL, warn TEXT, drill INTEGER DEFAULT 0, decided INTEGER, decided_by TEXT, note TEXT, applied INTEGER, until INTEGER, undone INTEGER, undone_by TEXT, leak INTEGER);
+CREATE INDEX bl_inc ON blocks(incident);
+CREATE INDEX bl_state ON blocks(state);
+CREATE TABLE block_targets(block INTEGER NOT NULL REFERENCES blocks(id), name TEXT NOT NULL, state TEXT NOT NULL, ref TEXT, error TEXT, until INTEGER, PRIMARY KEY(block,name));
+CREATE TABLE never_block(v TEXT PRIMARY KEY, note TEXT, by TEXT NOT NULL, ts INTEGER NOT NULL);`;
+const STEPS = [V1, V2, V3];
 export const SCHEMA = STEPS.length;
 
 export function openStore(file, { now = Date.now, backupTo = null, readOnly = false } = {}) {

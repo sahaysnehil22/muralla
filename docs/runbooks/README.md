@@ -20,6 +20,7 @@ The settings file belongs to root with mode 600, so give the operator a way to r
 | Too many false alarms | [05 Tune](05-tune-false-positives.md) |
 | An incident opens | [06 Respond](06-incident-response.md) |
 | An account must be suspended | [07 Suspend safely](07-suspend-account.md) |
+| Blocking addresses | [14 Blocking](14-blocking.md) |
 | A token or key leaked, or it is time | [08 Rotate](08-rotate-tokens-keys.md) |
 | Backups, or the server is lost | [09 Backup and restore](09-backup-restore.md) |
 | New version | [10 Upgrade and roll back](10-upgrade-rollback.md) |

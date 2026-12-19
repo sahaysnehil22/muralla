@@ -1,4 +1,4 @@
-# The console only. Build from the app folder: docker build -t muralla:2.0.0 .
+# The console only. Build from the app folder: docker build -t muralla:2.1.0 .
 # Pin the base image by digest in production: docker buildx imagetools inspect node:22-alpine
 FROM node:22-alpine
 WORKDIR /app

@@ -3,7 +3,7 @@
 services:
   muralla:
     build: ../app
-    image: muralla:2.0.0
+    image: muralla:2.1.0
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

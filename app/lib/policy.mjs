@@ -18,7 +18,7 @@ export const SECTORS = {
   agro: { es: 'Agroexportadoras', en: 'Agro-exporters', t: { export: 300, exportHour: 450, exportDay: 1000, workFrom: 5 } },
   general: { es: 'Otro rubro', en: 'Other sector', t: { export: 500, exportHour: 750, exportDay: 1500 } },
 };
-const base = { sector: 'general', custom: {}, tz: -300, mask: true, drillAlerts: false, quiet: { on: true, from: 21, to: 7, min: 'high' }, escalate: { critical: [10, 10, 20], high: [20, 30, 60], medium: [240], low: [] }, cap: 12, mute: [] };
+const base = { sector: 'general', custom: {}, tz: -300, mask: true, drillAlerts: false, quiet: { on: true, from: 21, to: 7, min: 'high' }, escalate: { critical: [10, 10, 20], high: [20, 30, 60], medium: [240], low: [] }, cap: 12, blockCap: 10, mute: [] };
 
 export function openPolicy({ store, audit, cfg, now }) {
   const read = () => { const p = { ...base, ...JSON.parse(store.meta('policy') || '{}') }; p.t = {}; for (const [k, [d]] of Object.entries(LIMITS)) p.t[k] = p.custom[k] ?? SECTORS[p.sector].t[k] ?? d; p.sbs = !!SECTORS[p.sector].sbs; return p; };
@@ -34,6 +34,7 @@ export function openPolicy({ store, audit, cfg, now }) {
       if (b.quiet !== undefined) { const x = b.quiet || {}; if (!SEV.includes(x.min ?? p.quiet.min)) bad(); p.quiet = { on: !!(x.on ?? p.quiet.on), from: int(x.from, 0, 23, p.quiet.from), to: int(x.to, 0, 23, p.quiet.to), min: x.min ?? p.quiet.min }; notes.push('quiet ' + JSON.stringify(p.quiet)); }
       if (b.escalate !== undefined) { const e = {}; for (const s of SEV) { const l = b.escalate?.[s] ?? p.escalate[s]; if (!Array.isArray(l) || l.length > 6 || l.some((m) => !Number.isInteger(m) || m < 1 || m > 1440)) bad(); e[s] = l; } p.escalate = e; notes.push('escalate ' + JSON.stringify(e)); }
       if (b.cap !== undefined) { const n = Number(b.cap); if (!Number.isInteger(n) || n < 3 || n > 100) bad(); if (n !== p.cap) notes.push(`cap ${p.cap} -> ${n}`); p.cap = n; }
+      if (b.blockCap !== undefined) { const n = Number(b.blockCap); if (!Number.isInteger(n) || n < 1 || n > 50) bad(); if (n !== p.blockCap) notes.push(`blockCap ${p.blockCap} -> ${n}`); p.blockCap = n; }
       for (const k of ['mask', 'drillAlerts']) if (b[k] !== undefined) { if (typeof b[k] !== 'boolean') bad(); if (b[k] !== p[k]) notes.push(`${k} ${p[k]} -> ${b[k]}`); p[k] = b[k]; }
       return save(who, p, notes);
     },

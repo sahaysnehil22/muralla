@@ -2,6 +2,23 @@
 
 Versions follow [semver](https://semver.org).
 
+## 2.1.0, 19 December 2026
+
+State: ready for a supervised pilot that alerts and watches. Blocking with approval needs two tests on real servers first: see `docs/PRODUCTION_GATES.md`.
+
+### Added
+- **Blocks.** When an address guesses passwords, Muralla can propose blocking it through CrowdSec or Wazuh. Three modes: off, watch and with approval. New installations and upgrades start in watch. There is no automatic mode.
+- It blames the address that made the guesses, not the one that finally signed in, which may be the owner.
+- Never-block list, internal addresses and Muralla's own users excluded, a second question for shared or known addresses, ten blocks an hour, end time on every block, one button to remove them all.
+- It warns when an order fails, when it does not know whether it arrived, and when a blocked address keeps arriving.
+- Pilot results and the period report count what it would have proposed, and how many were false alarms.
+- Guide 14, 24 tests, and settings for CrowdSec and Wazuh.
+
+### Changed
+- The data goes to schema 3. The old file is kept beside the backups, as in every upgrade.
+- Starting a pilot returns blocking to watch mode.
+- An answer cut short by another server now counts as a failure.
+
 ## 2.0.0, 19 December 2026
 
 State: ready for a supervised, alert-only pilot. Not production-ready: see `docs/PRODUCTION_GATES.md`.

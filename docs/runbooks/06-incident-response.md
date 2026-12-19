@@ -6,6 +6,7 @@ Print this page. Keep it with the phone numbers.
 1. Open the incident and press "Confirmar que lo estoy viendo". The escalation stops and your name is recorded.
 2. Read why it alerted. Call the person behind the account **by phone**, not by mail: the mailbox may be taken.
 3. If they did not do it, suspend the account: guide 07. If you cannot reach them and records are leaving, suspend first and apologise later.
+   If Muralla proposes blocking an address, read the reason first: guide 14. A block slows the attacker. It does not replace suspending the account.
 4. Do not turn off computers or delete anything. You would lose the evidence. Disconnect the network cable instead.
 
 **First hour**

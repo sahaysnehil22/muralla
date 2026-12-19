@@ -25,7 +25,7 @@ const [major, minor] = process.versions.node.split('.').map(Number); if (major !
 const streams = new Map(); let pending = null;
 const changed = () => { pending ||= setTimeout(() => { pending = null; for (const r of streams.keys()) r.write('event: change\ndata: 1\n\n'); }, 80); };
 let core; try { core = openCore(cfg, { log, changed, version: VERSION.version }); } catch (e) { quit(e.message); }
-const { store, audit, policy, alerts, engine, sources, users, backups, reports, privacy } = core, { q, tx, meta } = store;
+const { store, audit, policy, alerts, engine, sources, users, backups, reports, privacy, blocks } = core, { q, tx, meta } = store;
 setInterval(() => { for (const [r, sid] of streams) { if (!q('SELECT 1 x FROM sessions WHERE id=? AND expires>?').get(sid, Date.now())) r.end(); else r.write(': ok\n\n'); } }, 20000).unref();
 
 function importFlaws(rows, name) {
@@ -63,10 +63,12 @@ function state(me) {
     hours, now, org: cfg.org, site: cfg.site, demo: cfg.demo, hook: !!cfg.hook, auto: meta('auto') === '1', pilot: engine.pilot(), sector: p.sector, drillUntil: Number(meta('drill') || 0), version: VERSION.version,
     me: { email: me.email, name: me.name, role: me.role, totp: !!me.totp_on }, reach: cs.filter((c) => c.active && c.ready).length, silent: q('SELECT name FROM sources WHERE silent IS NOT NULL AND revoked IS NULL').all().map((r) => r.name),
     assets: q('SELECT * FROM assets ORDER BY id').all().map((a) => ({ ...a, state: st.get(a.id) || 'calm', n: act.get(a.id) || 0 })),
-    events: q('SELECT e.id,e.ts,e.asset,e.type,e.level,e.actor,e.ip,e.n,e.text,e.drill,e.source,a.name,a.en FROM events e JOIN assets a ON a.id=e.asset ORDER BY e.ts DESC,e.id DESC LIMIT 60').all(), incidents: inc, weak, checks: checkKeep,
+    events: q('SELECT e.id,e.ts,e.asset,e.type,e.level,e.actor,e.ip,e.n,e.text,e.drill,e.source,a.name,a.en FROM events e JOIN assets a ON a.id=e.asset ORDER BY e.ts DESC,e.id DESC LIMIT 60').all(), incidents: inc, weak, checks: checkKeep, blocks: blocksView(admin),
     ...(admin ? { users: users.list(), sources: sources.list(), contacts: cs, policy: { sector: p.sector, t: p.t, custom: p.custom, quiet: p.quiet, escalate: p.escalate, cap: p.cap, mask: p.mask, drillAlerts: p.drillAlerts, mute: p.mute.filter((m) => m.until > now), limits: LIMITS, sectors: Object.fromEntries(Object.entries(SECTORS).map(([k, s]) => [k, [s.es, s.en]])) }, backup: backups.status(), anchors: backups.anchors() } : {}),
   };
 }
+
+const blocksView = (admin) => ({ mode: blocks.mode(), list: blocks.list(60), real: blocks.enforcers.map((x) => ({ name: x.name, undo: x.undo, fixed: x.fixed || null })), stats: blocks.stats(Date.now() - 90 * DAY), cap: policy.get().blockCap, ...(admin ? { never: blocks.never() } : {}) });
 
 /* HTTP */
 const files = {};
@@ -109,7 +111,7 @@ const ROUTES = [
   ['GET', /^\/api\/version$/, null, () => ({ ...VERSION, running: process.versions.node, schema: q('PRAGMA user_version').get().user_version })],
   ['GET', /^\/api\/audit$/, null, ({ url }) => { const before = Number(url.searchParams.get('before')) || 1e15, size = Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 100)); return { rows: q('SELECT seq,ts,who,action,detail,hash FROM audit WHERE seq<? ORDER BY seq DESC LIMIT ?').all(before, size), check: core.chain(0), anchors: backups.anchors() }; }],
   ['GET', /^\/api\/incidents$/, null, ({ url }) => { const before = Number(url.searchParams.get('before')) || 1e15, size = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50)); return { rows: q('SELECT i.*,a.name,a.en FROM incidents i JOIN assets a ON a.id=i.asset WHERE i.id<? ORDER BY i.id DESC LIMIT ?').all(before, size) }; }],
-  ['GET', /^\/api\/incidents\/(\d{1,9})$/, null, ({ m }) => { const i = incident(m); return { events: q('SELECT event id,ts,type,actor,ip,n,text FROM incident_events WHERE incident=? ORDER BY ts,event').all(i.id), log: q('SELECT ts,who,action,detail FROM audit WHERE (detail=? OR detail LIKE ?) ORDER BY seq').all('#' + i.id, `#${i.id} %`), signals: q('SELECT rule,severity,ts,why FROM signals WHERE incident=? ORDER BY id').all(i.id).map((s) => ({ ...s, why: JSON.parse(s.why), text: whyText(s.rule, JSON.parse(s.why)), mitre: RULES[s.rule]?.mitre || [] })), notes: q('SELECT ts,who,text FROM notes WHERE incident=? ORDER BY id').all(i.id), alerts: q('SELECT o.kind,o.state,o.sent,o.due,o.tries,o.error,c.name,c.channel FROM outbox o LEFT JOIN contacts c ON c.id=o.contact WHERE o.incident=? ORDER BY o.id').all(i.id) }; }],
+  ['GET', /^\/api\/incidents\/(\d{1,9})$/, null, ({ m }) => { const i = incident(m); return { blocks: blocks.of(i.id), events: q('SELECT event id,ts,type,actor,ip,n,text FROM incident_events WHERE incident=? ORDER BY ts,event').all(i.id), log: q('SELECT ts,who,action,detail FROM audit WHERE (detail=? OR detail LIKE ?) ORDER BY seq').all('#' + i.id, `#${i.id} %`), signals: q('SELECT rule,severity,ts,why FROM signals WHERE incident=? ORDER BY id').all(i.id).map((s) => ({ ...s, why: JSON.parse(s.why), text: whyText(s.rule, JSON.parse(s.why)), mitre: RULES[s.rule]?.mitre || [] })), notes: q('SELECT ts,who,text FROM notes WHERE incident=? ORDER BY id').all(i.id), alerts: q('SELECT o.kind,o.state,o.sent,o.due,o.tries,o.error,c.name,c.channel FROM outbox o LEFT JOIN contacts c ON c.id=o.contact WHERE o.incident=? ORDER BY o.id').all(i.id) }; }],
   ['POST', /^\/api\/incidents\/(\d{1,9})\/ack$/, W, ({ m, me }) => { alerts.ack(open(m).id, me.email); return ok; }],
   ['POST', /^\/api\/incidents\/(\d{1,9})\/contain$/, W, async ({ m, me, b }) => { const i = open(m); if (b.manual && !i.drill) tx(() => { if (q("UPDATE incidents SET contained=?,how='manual_done' WHERE id=? AND contained IS NULL").run(Date.now(), i.id).changes) { audit.add(me.email, 'contained', `#${i.id} manual`); alerts.fire('contained', i.id); } }); else { if (i.actor && q('SELECT protected FROM accounts WHERE actor=?').get(i.actor)?.protected && !b.force) throw new Http(409, 'protected'); await engine.contain(i.id, me.email); } return ok; }],
   ['POST', /^\/api\/incidents\/(\d{1,9})\/task$/, W, ({ m, me, b }) => { const i = open(m); if (!q('SELECT 1 x FROM tasks WHERE incident=? AND k=?').get(i.id, String(b.k))) throw new Http(400, 'bad_task'); tx(() => { q('UPDATE tasks SET by=?,at=? WHERE incident=? AND k=?').run(b.done ? me.email : null, b.done ? Date.now() : null, i.id, b.k); audit.add(me.email, b.done ? 'task_done' : 'task_undone', `#${i.id} ${b.k}`); }); return ok; }],
@@ -120,7 +122,14 @@ const ROUTES = [
   ['POST', /^\/api\/weak\/(\d{1,9})$/, W, ({ m, me, b }) => { if (!q('SELECT 1 x FROM weak WHERE id=?').get(id(m))) throw new Http(404, 'not_found'); tx(() => { q('UPDATE weak SET fixed=?,by=? WHERE id=?').run(b.fixed ? Date.now() : null, b.fixed ? me.email : null, id(m)); audit.add(me.email, b.fixed ? 'weak_fixed' : 'weak_reopened', m[1]); }); return ok; }],
   ['POST', /^\/api\/drill$/, W, ({ me }) => { engine.drill(me.email); return ok; }, 202],
   ['POST', /^\/api\/auto$/, A, ({ me, b }) => { if (b.on && engine.pilot().on) throw new Http(409, 'pilot_on'); if (b.on && !cfg.hook && !cfg.demo) throw new Http(409, 'no_hook'); meta('auto', b.on ? 1 : 0); audit.add(me.email, 'auto', b.on ? 'on' : 'off'); return ok; }],
-  ['POST', /^\/api\/pilot$/, A, ({ me, b }) => { tx(() => { if (b.on) { meta('pilot', Date.now()); meta('pilotDays', 90); meta('auto', 0); } else meta('pilot', 0); audit.add(me.email, b.on ? 'pilot_on' : 'pilot_off'); }); return ok; }],
+  ['POST', /^\/api\/pilot$/, A, async ({ me, b }) => { if (b.on && blocks.mode() === 'approve') await blocks.setMode('watch', me.email); tx(() => { if (b.on) { meta('pilot', Date.now()); meta('pilotDays', 90); meta('auto', 0); } else meta('pilot', 0); audit.add(me.email, b.on ? 'pilot_on' : 'pilot_off'); }); return ok; }],
+  ['POST', /^\/api\/blocks\/(\d{1,9})\/approve$/, W, ({ m, me, b }) => blocks.approve(id(m), me.email, { minutes: b.minutes, force: b.force === true })],
+  ['POST', /^\/api\/blocks\/(\d{1,9})\/refuse$/, W, ({ m, me, b }) => { blocks.refuse(id(m), me.email, b.note); return ok; }],
+  ['POST', /^\/api\/blocks\/(\d{1,9})\/lift$/, W, ({ m, me }) => blocks.lift(id(m), me.email)],
+  ['POST', /^\/api\/blocks\/mode$/, A, async ({ me, b }) => { await blocks.setMode(b.mode, me.email); return ok; }],
+  ['POST', /^\/api\/blocks\/stop$/, W, ({ me }) => blocks.stop(me.email)],
+  ['POST', /^\/api\/blocks\/check$/, A, async ({ me }) => { limit('blockcheck', 10, 10 * MIN); return { rows: await blocks.check(me.email) }; }],
+  ['POST', /^\/api\/blocks\/never$/, A, ({ me, b }) => { if (b.remove) blocks.dropNever(b.v, me.email); else blocks.addNever(b.v, b.note, me.email); return ok; }],
   ['GET', /^\/api\/pilot$/, null, () => reports.pilot(90)],
   ['POST', /^\/api\/review$/, A, ({ me }) => { tx(() => { meta('review', Date.now()); audit.add(me.email, 'access_review', users.list().filter((u) => !u.disabled).map((u) => `${u.email} ${u.role}`).join(', ')); }); checkAt = 0; return ok; }],
   ['POST', /^\/api\/assets$/, A, ({ me, b }) => { const n = str(b.name, 61) || ''; if (n.length < 2 || n.length > 60) throw new Http(400, 'bad_name'); if (q('SELECT 1 x FROM assets WHERE name=?').get(n)) throw new Http(409, 'exists'); engine.assetId(n); audit.add(me.email, 'asset_add', n); return ok; }, 201],

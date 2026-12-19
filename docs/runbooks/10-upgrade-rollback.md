@@ -16,6 +16,8 @@
 
 `before-schema-*.db` is **not encrypted**. Delete it once the new version has worked for a week.
 
+**From 2.0 to 2.1:** nothing to change by hand. Blocking starts in watch mode: it writes down what it would propose and touches nothing.
+
 **From 1.0 to 2.0:** `INGEST_TOKEN` no longer exists. Create one token per source and install it before restarting the senders. The retention setting cannot be under 730 days without an extra line.
 
 Checked by us: real data from 1.0 upgraded to 2.0 with the log whole, and back to 1.0 from the saved file.

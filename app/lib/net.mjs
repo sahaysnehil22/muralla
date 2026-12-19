@@ -21,12 +21,13 @@ export async function target(raw, allow = []) {
   if (!ok && found.some((a) => isInside(a.address))) throw new Error('private_address');
   return { u, host, at: found[0] };
 }
-export async function post(raw, body, headers = {}, { allow = [], timeout = 8000 } = {}) {
+export const post = async (raw, body, headers = {}, o = {}) => (await call(raw, { ...o, method: 'POST', body, headers })).text;
+export async function call(raw, { method = 'GET', body = '', headers = {}, allow = [], timeout = 8000, ca } = {}) {
   const { u, host, at } = await target(raw, allow), lib = u.protocol === 'https:' ? https : http;
   return new Promise((ok, no) => {
-    const req = lib.request(u, { method: 'POST', servername: isIP(host) ? undefined : host, agent: false, headers: { 'content-length': Buffer.byteLength(body), 'user-agent': 'Muralla', ...headers }, lookup: (_, o, cb) => (o.all ? cb(null, [at]) : cb(null, at.address, at.family)) }, (res) => {
-      let n = 0, text = ''; res.on('data', (d) => { n += d.length; if (n > 65536) res.destroy(); else text += d; });
-      const end = () => { clearTimeout(t); if (res.statusCode >= 300 && res.statusCode < 400) no(new Error('redirect_refused')); else if (res.statusCode >= 400) no(Object.assign(new Error('status_' + res.statusCode), { status: res.statusCode })); else ok(text); };
+    const req = lib.request(u, { method, ca, servername: isIP(host) ? undefined : host, agent: false, headers: { 'content-length': Buffer.byteLength(body), 'user-agent': 'Muralla', ...headers }, lookup: (_, o, cb) => (o.all ? cb(null, [at]) : cb(null, at.address, at.family)) }, (res) => {
+      let n = 0, text = '', big = false; res.setEncoding('utf8'); res.on('data', (d) => { n += d.length; if (n > 262144) { big = true; res.destroy(); } else text += d; });
+      const end = () => { clearTimeout(t); if (big || !res.complete) return no(new Error('answer_cut')); if (res.statusCode >= 300 && res.statusCode < 400) no(new Error('redirect_refused')); else if (res.statusCode >= 400) no(Object.assign(new Error('status_' + res.statusCode), { status: res.statusCode })); else ok({ status: res.statusCode, text }); };
       res.on('end', end); res.on('close', end);
     });
     const t = setTimeout(() => req.destroy(new Error('timeout')), timeout);

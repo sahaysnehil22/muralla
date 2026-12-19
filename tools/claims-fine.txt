@@ -8,3 +8,6 @@ On 19 November, Buda blocked a strange login
 El 19 de noviembre, Buda bloqueó un ingreso
 No es asesoría legal y no garantiza cumplimiento.
 stop: ['Desactivar', 'Turn off']
+# 2.1: blocking exists, only when a person approves it, through CrowdSec or Wazuh.
+propone bloquear la dirección que está probando contraseñas. Una persona lo aprueba y el bloqueo termina solo.
+proposes blocking the address that is guessing passwords. A person approves it and the block ends by itself.
