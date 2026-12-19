@@ -4,11 +4,11 @@ node_modules/
 !.env.example
 deploy/*.env
 !deploy/muralla.env.example
-data/
-demo-data/
+/data/
+/demo-data/
 app/data/
-secrets/
-backups/
+/secrets/
+/backups/
 *.db
 *.db-shm
 *.db-wal
